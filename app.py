@@ -1,12 +1,23 @@
-import streamlit as st
+import os
 import sqlite3
+import zipfile
 import pandas as pd
 import plotly.express as px
+import streamlit as st
 
 st.set_page_config(page_title="Olist E-Commerce SQL Dashboard", layout="wide")
 st.title("Olist E-Commerce Analytics Dashboard")
 
-conn = sqlite3.connect('olist_ecommerce.db')
+# Unzip the database if olist_ecommerce.db isn't already extracted
+if not os.path.exists("olist_ecommerce.db"):
+    if os.path.exists("olist_ecommerce.zip"):
+        with zipfile.ZipFile("olist_ecommerce.zip", "r") as zf:
+            zf.extractall(".")
+    else:
+        st.error("olist_ecommerce.zip not found in the repository.")
+        st.stop()
+
+conn = sqlite3.connect("olist_ecommerce.db")
 
 def run_query(query):
     return pd.read_sql_query(query, conn)
