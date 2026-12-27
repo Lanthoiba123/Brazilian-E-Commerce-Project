@@ -8,20 +8,30 @@ import streamlit as st
 st.set_page_config(page_title="Olist E-Commerce SQL Dashboard", layout="wide")
 st.title("Olist E-Commerce Analytics Dashboard")
 
-# Unzip the database if olist_ecommerce.db isn't already extracted
-if not os.path.exists("olist_ecommerce.db"):
-    if os.path.exists("olist_ecommerce.zip"):
-        with zipfile.ZipFile("olist_ecommerce.zip", "r") as zf:
-            zf.extractall(".")
+# Always point to the folder where app.py lives
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "olist_ecommerce.db")
+ZIP_PATH = os.path.join(BASE_DIR, "olist_ecommerce.zip")
+
+# Unzip cleanly if the .db file is missing or empty
+if not os.path.exists(DB_PATH) or os.path.getsize(DB_PATH) == 0:
+    if os.path.exists(ZIP_PATH):
+        with zipfile.ZipFile(ZIP_PATH, "r") as zf:
+            zf.extractall(BASE_DIR)
     else:
-        st.error("olist_ecommerce.zip not found in the repository.")
+        st.error(f"olist_ecommerce.zip not found in {BASE_DIR}. Files found: {os.listdir(BASE_DIR)}")
         st.stop()
 
-conn = sqlite3.connect("olist_ecommerce.db")
+conn = sqlite3.connect(DB_PATH)
 
 def run_query(query):
     return pd.read_sql_query(query, conn)
 
+# Quick safety check: verify tables exist
+tables = run_query("SELECT name FROM sqlite_master WHERE type='table';")["name"].tolist()
+if not tables:
+    st.error("Database connected, but it has NO tables inside. Re-upload your slimmed olist_ecommerce.zip.")
+    st.stop()
 # 1. KPIs
 kpi_query = """
 SELECT
